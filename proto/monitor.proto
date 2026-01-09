@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package monitor;
+
+// GO 코드가 생성될 경로 설정 (현재 폴더의 monitor 패키지로)
+option go_package = "./proto;monitor";
+
+// 주고 받을 메시지 정의 (CPU, 메모리)
+message MetricData {
+    double cpu_temp = 1;
+    double memory_usage = 2;
+    int64 timestamp = 3;
+}
+
+// 응답 메시지 (성공 여부만)
+message UploadResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// 서비스 정의 (함수 정의)
+service MonitorService {
+    // Agent가 Server에게 데이터를 "쏘는" 함수
+    rpc UploadMetric (MetricData) returns (UploadResponse);
+}

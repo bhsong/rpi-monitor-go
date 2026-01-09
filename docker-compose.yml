@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # gRPC 서버
+  monitor-server:
+    # image: prom/node-exporter:latest
+    build: 
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: monitor-server
+    ports:
+      - "2112:2112"
+      - "50051:50051"
+    restart: always
+
+  monitor-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    container_name: monitor-agent
+    depends_on:
+      - monitor-server
+    environment:
+      - GRPC_SERVER_ADDR=monitor-server:50051 # 서버의 도커 서비스명 사용
+      - HOST_PROC=/host/proc       # gopsutil 라이브러리가 이걸 자동으로 인식
+      - HOST_SYS=/host/sys         # 프로그래밍한 코드에서 사용할 변수
+    # 호스트의 하드웨어 정보(/sys)와 프로세스 정보(/proc)를
+    # 컨테이너 내부로 '읽기 전용(:ro)'으로 연결
+    # Go 라이브러리와 코드에게 진짜 정보는 /host에 있어 라고 알려줌
+    volumes:
+      - /sys:/host/sys:ro    # CPU 온도 읽기용
+      - /proc:/host/proc:ro  # 메모리 정보 읽기용
+    restart: always
+    
+  # 데이터 수집기 (Prometheus)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    restart: always
+
+  # 대시보드 (Grafana)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PWD}
+    user: "0"
+    volumes:
+      - ./grafana_data:/var/lib/grafana
+    restart: always

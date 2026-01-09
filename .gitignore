@@ -1,0 +1,20 @@
+# 환경 설정 파일
+.env
+
+# 빌드된 실행 파일
+agent-bin
+server-bin
+*.exe
+*.test
+
+# 도커/데이터 볼륨
+grafana_data/
+prometheus_data/
+
+# OS/에디터 관련 잡동사니
+.DS_Store
+.vscode/
+.idea/
+
+# Go 관련
+vendor/

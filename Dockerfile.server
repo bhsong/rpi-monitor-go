@@ -1,0 +1,23 @@
+FROM golang:1.25-alpine AS builder
+
+WORKDIR /app
+
+# 모듈 정보 복사 및 다운로드
+COPY go.mod go.sum ./
+RUN go mod download
+
+# 소스 전체 복사 (proto 폴더 포함됨)
+COPY . .
+
+# 서버 빌드
+RUN CGO_ENABLED=0 GOOS=linux go build -o server-bin ./server/main.go
+
+# --- 실행 단계 ---
+FROM alpine:latest
+WORKDIR /root/
+COPY --from=builder /app/server-bin .
+
+# gRPC(50051), Prometheus(2112) 포트 노출
+EXPOSE 50051 2112
+
+CMD ["./server-bin"]
